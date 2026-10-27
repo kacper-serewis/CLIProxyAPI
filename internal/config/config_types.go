@@ -860,6 +860,8 @@ func NormalizeRoutingStrategy(strategy string) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(strategy)) {
 	case "", "round-robin", "roundrobin", "rr":
 		return "round-robin", true
+	case "soonest-reset", "soonestreset", "sr":
+		return "soonest-reset", true
 	case "weighted-round-robin", "weightedroundrobin", "wrr":
 		return "weighted-round-robin", true
 	case "fill-first", "fillfirst", "ff":
@@ -872,7 +874,7 @@ func NormalizeRoutingStrategy(strategy string) (string, bool) {
 // RoutingConfig configures how credentials are selected for requests.
 type RoutingConfig struct {
 	// Strategy selects the credential selection strategy.
-	// Supported values: "round-robin" (default), "weighted-round-robin", "fill-first".
+	// Supported values: "round-robin" (default), "weighted-round-robin", "fill-first", "soonest-reset".
 	Strategy string `yaml:"strategy,omitempty" json:"strategy,omitempty"`
 
 	// SessionAffinity enables universal session-sticky routing for all clients.
