@@ -113,6 +113,8 @@ type authSelectionEligibility struct {
 	disallowFreeAuth          bool
 	requireImageGeneration    bool
 	globalImageGenDisabledAll bool
+	// excludeClaudeOAuth hides Claude subscription credentials from non-Claude-Code clients.
+	excludeClaudeOAuth bool
 }
 
 func withRequiredAuthKind(ctx context.Context, requiredKind string) context.Context {
@@ -176,6 +178,9 @@ func authSelectionEligibilityForRequest(ctx context.Context, opts cliproxyexecut
 		eligibility.requiredKind, _ = ctx.Value(requiredAuthKindContextKey{}).(string)
 		eligibility.credentialPolicy, _ = ctx.Value(credentialPolicyContextKey{}).(string)
 	}
+	if claudeOAuthRequiresClaudeCode.Load() {
+		eligibility.excludeClaudeOAuth = ClientKindFromUserAgent(requestUserAgent(ctx, opts)) != ClientKindClaudeCode
+	}
 	return eligibility
 }
 
@@ -197,6 +202,9 @@ func (e authSelectionEligibility) allows(auth *Auth, model string) bool {
 		return false
 	}
 	if e.credentialPolicy != "" && !CredentialPolicyAllows(e.credentialPolicy, auth) {
+		return false
+	}
+	if e.excludeClaudeOAuth && isClaudeOAuthAuth(auth) {
 		return false
 	}
 	if e.disallowFreeAuth && isFreeCodexAuth(auth) {

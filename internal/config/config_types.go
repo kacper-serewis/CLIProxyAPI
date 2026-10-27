@@ -916,6 +916,15 @@ type RoutingConfig struct {
 	// Matching ignores case and thinking suffixes (e.g. "claude-fable-5-2(high)" matches
 	// "claude-fable-5-2"). Empty by default. Ignored when SessionAffinity is false.
 	SessionAffinityRebindOnModels []string `yaml:"session-affinity-rebind-on-models,omitempty" json:"session-affinity-rebind-on-models,omitempty"`
+
+	// AllowedClients restricts proxy API endpoints to the listed client kinds, identified by
+	// user agent: "claude-code" and "codex". Empty allows every client. Management endpoints
+	// are not affected.
+	AllowedClients []string `yaml:"allowed-clients,omitempty" json:"allowed-clients,omitempty"`
+
+	// ClaudeOAuthRequiresClaudeCode makes Claude OAuth (subscription) credentials eligible only
+	// for requests sent by the Claude Code CLI, whatever endpoint or format they use.
+	ClaudeOAuthRequiresClaudeCode bool `yaml:"claude-oauth-requires-claude-code,omitempty" json:"claude-oauth-requires-claude-code,omitempty"`
 }
 
 // OAuthModelAlias defines a model ID alias for a specific channel.
