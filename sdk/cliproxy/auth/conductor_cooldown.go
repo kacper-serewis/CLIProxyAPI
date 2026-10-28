@@ -3461,7 +3461,8 @@ func shouldSkipCredentialCooldown(err *Error) bool {
 		isTransientTransportResultError(err) ||
 		isStreamTruncatedResultError(err) ||
 		isAlternateTokenUnauthorizedResultError(err) ||
-		isUnclassifiedUnauthorizedResultError(err)
+		isUnclassifiedUnauthorizedResultError(err) ||
+		isUpstreamOverloadedResultError(err)
 }
 
 // isConnectionLifecycleError reports transport/session lifecycle failures that must
