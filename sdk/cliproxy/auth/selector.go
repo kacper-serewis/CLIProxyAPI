@@ -1848,6 +1848,23 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 		s.cache.setSessionAliasesPreserveForeignOwnersIfEpoch(authID, bindingProvider, canonicalID, canonicalCacheKey, crossAccount, primaryKeys, primaryKeySessionIDs, aliasCandidates, startEpoch, guardedSessionIDs, callerScope)
 	}
 
+	// drain moves a session off a bound credential that soonest-reset considers nearly full.
+	drain := func(bound *Auth, reason string) *Auth {
+		if _, ok := s.fallback.(*SoonestResetSelector); !ok || !soonestResetDraining(bound, now) {
+			return nil
+		}
+		auth, errPick := s.fallback.Pick(ctx, provider, model, opts, fallbackAuths)
+		if errPick != nil || auth == nil || auth.ID == bound.ID || rankSoonestReset(auth, 0, now).saturated {
+			return nil
+		}
+		if opts.Metadata != nil {
+			opts.Metadata[cliproxyexecutor.CrossAccountFailoverMetadataKey] = true
+		}
+		bind(auth.ID, true, true)
+		entry.Infof("session-affinity: %s auth nearly exhausted, drained | session=%s from_auth=%s auth=%s provider=%s model=%s", reason, truncateSessionID(primaryID), bound.ID, auth.ID, provider, model)
+		return auth
+	}
+
 	if isKeepalive {
 		return s.pickAntigravityKeepaliveReadOnly(ctx, provider, model, opts, availabilityCandidates, available, err, primaryID, fallbackID, aliasIDs, cacheKey, fallbackKey, aliasKeys, isSubagent, now, entry)
 	}
@@ -1876,6 +1893,9 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 	if cacheHit {
 		for _, auth := range available {
 			if auth.ID == cachedAuthID {
+				if drained := drain(auth, "cache hit but"); drained != nil {
+					return drained, nil
+				}
 				if cachedCrossAccount && opts.Metadata != nil {
 					opts.Metadata[cliproxyexecutor.CrossAccountFailoverMetadataKey] = true
 				}
@@ -1966,6 +1986,9 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 		if parentAuthID, parentXA := s.cache.latestSessionAuthWithState(fallbackID, providers, callerScope); parentAuthID != "" {
 			for _, auth := range available {
 				if auth.ID == parentAuthID {
+					if drained := drain(auth, "guardian parent"); drained != nil {
+						return drained, nil
+					}
 					crossAccount := mergeReleasedCrossAccount(auth, parentXA)
 					if crossAccount && opts.Metadata != nil {
 						opts.Metadata[cliproxyexecutor.CrossAccountFailoverMetadataKey] = true
@@ -2000,6 +2023,9 @@ func (s *SessionAffinitySelector) Pick(ctx context.Context, provider, model stri
 			for _, auth := range available {
 				if auth.ID == cachedAuthID {
 					if !isSubagent || s.subagentAffinity {
+						if drained := drain(auth, "fallback"); drained != nil {
+							return drained, nil
+						}
 						crossAccount := mergeReleasedCrossAccount(auth, fallbackXA)
 						if crossAccount && opts.Metadata != nil {
 							opts.Metadata[cliproxyexecutor.CrossAccountFailoverMetadataKey] = true
