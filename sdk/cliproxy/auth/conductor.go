@@ -258,6 +258,7 @@ type resultPolicyHolder struct {
 type Manager struct {
 	lazyAntigravityCatalog    func(context.Context, string)
 	inFlightTracker           *inFlightTracker
+	adaptiveHistory           *quotaDemandHistory
 	store                     Store
 	cooldownStore             CooldownStateStore
 	pendingCooldownStateStore CooldownStateStore
@@ -380,6 +381,7 @@ func NewManager(store Store, selector Selector, hook Hook) *Manager {
 	}
 	manager := &Manager{
 		inFlightTracker:       newInFlightTracker(),
+		adaptiveHistory:       &quotaDemandHistory{},
 		store:                 store,
 		startedAt:             startedAt,
 		authLoadGate:          semaphore.NewWeighted(math.MaxInt64),
@@ -397,6 +399,7 @@ func NewManager(store Store, selector Selector, hook Hook) *Manager {
 		modelPoolOffsets:      make(map[string]map[string]int),
 	}
 	manager.antigravitySuppressionOwner.Store(NextAntigravitySuppressionOwnerID())
+	attachAdaptiveHistory(selector, manager.adaptiveHistory)
 	// atomic.Value requires non-nil initial value.
 	manager.runtimeConfig.Store(&internalconfig.Config{})
 	manager.apiKeyModelRouting.Store(&apiKeyModelRoutingSnapshot{config: &internalconfig.Config{}})

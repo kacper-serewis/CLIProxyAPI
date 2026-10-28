@@ -58,6 +58,7 @@ type configCommit struct {
 
 type routingRuntimeState struct {
 	strategy                      string
+	homeAccount                   string
 	sessionAffinity               bool
 	sessionAffinityTTL            time.Duration
 	sessionAffinitySubagents      bool
@@ -67,6 +68,7 @@ type routingRuntimeState struct {
 
 func (s routingRuntimeState) sameSelectorConfigExceptRebindOnModels(other routingRuntimeState) bool {
 	return s.strategy == other.strategy &&
+		s.homeAccount == other.homeAccount &&
 		s.sessionAffinity == other.sessionAffinity &&
 		s.sessionAffinityTTL == other.sessionAffinityTTL &&
 		s.sessionAffinitySubagents == other.sessionAffinitySubagents &&
@@ -92,6 +94,7 @@ func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
 	if strategy, ok := config.NormalizeRoutingStrategy(cfg.Routing.Strategy); ok {
 		state.strategy = strategy
 	}
+	state.homeAccount = strings.TrimSpace(cfg.Routing.HomeAccount)
 	state.sessionAffinity = cfg.Routing.SessionAffinity
 	if ttl := strings.TrimSpace(cfg.Routing.SessionAffinityTTL); ttl != "" {
 		if parsed, errParse := time.ParseDuration(ttl); errParse == nil && parsed > 0 {
@@ -131,6 +134,8 @@ func newRoutingSelectorWithExisting(state routingRuntimeState, existing coreauth
 		}
 	case "fill-first":
 		selector = &coreauth.FillFirstSelector{}
+	case "adaptive-reserve":
+		selector = &coreauth.AdaptiveReserveSelector{HomeAccount: state.homeAccount}
 	case "soonest-reset":
 		selector = &coreauth.SoonestResetSelector{}
 	default:

@@ -943,6 +943,7 @@ func (m *Manager) SetSelector(selector Selector) {
 	if affinitySel, okAffinity := selector.(*SessionAffinitySelector); okAffinity && affinitySel != nil && !m.startedAt.IsZero() {
 		affinitySel.inheritHostStartedAt(m.startedAt)
 	}
+	attachAdaptiveHistory(selector, m.adaptiveHistory)
 	m.selector = selector
 	m.selectorGeneration.Add(1)
 	m.mu.Unlock()
