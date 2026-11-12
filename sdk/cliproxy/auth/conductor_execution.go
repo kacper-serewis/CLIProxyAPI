@@ -526,6 +526,8 @@ func (m *Manager) Execute(ctx context.Context, providers []string, req cliproxye
 		}
 		return cliproxyexecutor.Response{}, markContinuityTerminatedError(termErr)
 	}
+	chatReply := recordChatRequest(opts, time.Now())
+	defer chatReply.publish(true)
 	for attempt := 0; ; attempt++ {
 		if m.continuityDeadlineExceeded(continuitySession) {
 			continuitySession.budgetExhausted = true
@@ -543,6 +545,7 @@ func (m *Manager) Execute(ctx context.Context, providers []string, req cliproxye
 		}
 		if errExec == nil {
 			continuitySession.priorAttemptSeen = true
+			chatReply.observeResponse(resp.Payload)
 			return resp, nil
 		}
 		if isTerminalRequestStopError(errExec) {
@@ -830,6 +833,7 @@ func (m *Manager) ExecuteStream(ctx context.Context, providers []string, req cli
 		return nil, termErr
 	}
 	_, shareStreamAttempts := m.canRunCodexContinuity(ctx, normalized)
+	chatReply := recordChatRequest(opts, time.Now())
 	attempt := 0
 	if shareStreamAttempts {
 		attempt = continuitySession.codexAttemptsUsed
@@ -857,7 +861,7 @@ func (m *Manager) ExecuteStream(ctx context.Context, providers []string, req cli
 		}
 		if errStream == nil {
 			continuitySession.priorAttemptSeen = true
-			return result, nil
+			return teeChatStream(ctx, chatReply, result), nil
 		}
 		if isTerminalRequestStopError(errStream) {
 			if isAntigravityCredentialReplayError(errStream) && (lastErr != nil || preferredUpstreamErr != nil) {
