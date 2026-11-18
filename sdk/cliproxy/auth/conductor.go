@@ -259,6 +259,7 @@ type Manager struct {
 	lazyAntigravityCatalog    func(context.Context, string)
 	inFlightTracker           *inFlightTracker
 	adaptiveHistory           *quotaDemandHistory
+	claudeUsage               claudeUsageCache
 	store                     Store
 	cooldownStore             CooldownStateStore
 	pendingCooldownStateStore CooldownStateStore
