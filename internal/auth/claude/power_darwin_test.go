@@ -81,6 +81,9 @@ func TestClaudeRefreshDefersDuringMaintenanceWakeThenRenews(t *testing.T) {
 			if token != nil || errRefresh == nil || calls != 0 || checks != 1 {
 				t.Fatalf("maintenance wake: token=%v, err=%v, calls=%d, checks=%d; want deferral without HTTP calls or retries", token, errRefresh, calls, checks)
 			}
+			if errors.Is(errRefresh, baseauth.ErrDisplayAsleep) != (tc.name == "darkwake_missing_graphics") {
+				t.Fatalf("unexpected display wake eligibility for %s: %v", tc.name, errRefresh)
+			}
 			if errors.Is(errRefresh, context.Canceled) {
 				t.Fatalf("maintenance wake returned context.Canceled; want dedicated deferral error: %v", errRefresh)
 			}

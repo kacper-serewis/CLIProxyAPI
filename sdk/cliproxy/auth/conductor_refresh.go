@@ -28,6 +28,7 @@ type RefreshEvaluator interface {
 }
 
 type deferredRefreshLogEntry struct {
+	displayAsleep     bool
 	reason            string
 	expired           bool
 	registrationEpoch uint64
@@ -2462,6 +2463,7 @@ func (m *Manager) refreshAuthForRequestAtVersion(ctx context.Context, id, failed
 					prev.registrationEpoch != current.RegistrationEpoch ||
 					prev.credentialVersion != current.CredentialVersion {
 					m.deferredRefreshLog[id] = deferredRefreshLogEntry{
+						displayAsleep:     errors.Is(err, baseauth.ErrDisplayAsleep),
 						reason:            reasonKey,
 						expired:           expired,
 						registrationEpoch: current.RegistrationEpoch,

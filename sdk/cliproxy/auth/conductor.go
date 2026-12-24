@@ -341,6 +341,7 @@ type Manager struct {
 	refreshJobs map[string]*authRefreshJob
 	// deferredRefreshLog deduplicates visible refresh deferral logs per credential under m.mu.
 	deferredRefreshLog map[string]deferredRefreshLogEntry
+	claudeWakeUntil    time.Time // guarded by m.mu
 	// autoRefreshInFlight counts auto-refresh workers still refreshing or persisting under m.mu.
 	autoRefreshInFlight int
 	autoRefreshIdleCh   chan struct{}

@@ -59,5 +59,8 @@ func CheckMacOSRefreshReadiness(ctx context.Context, label string, readState fun
 		}
 		return fmt.Errorf("%s renewal deferred: unexpected pmset output: %q: %w", label, raw, ErrRefreshDeferred)
 	}
+	if slices.Contains(fields, "CPU") && slices.Contains(fields, "Network") && !slices.Contains(fields, "Graphics") {
+		return fmt.Errorf("%s renewal deferred until interactive macOS wake: %w", label, ErrDisplayAsleep)
+	}
 	return fmt.Errorf("%s renewal deferred until interactive macOS wake: missing Graphics/Network (%v): %w", label, fields, ErrRefreshDeferred)
 }
