@@ -200,7 +200,7 @@ func routingSessionTitle(payload []byte) string {
 	}
 	// Anthropic messages and OpenAI chat use "messages"; the Responses API uses "input".
 	for _, path := range []string{"messages", "input"} {
-		ojson.GetBytes(payload, path).ForEach(func(_, message ojson.Result) bool {
+		ojson.GetBytesNoCopy(payload, path).ForEach(func(_, message ojson.Result) bool {
 			if message.Get("role").String() != "user" {
 				return true
 			}
@@ -220,7 +220,7 @@ func routingSessionTitle(payload []byte) string {
 	if runes := []rune(title); len(runes) > maxRoutingTitleLength {
 		title = string(runes[:maxRoutingTitleLength-1]) + "…"
 	}
-	return title
+	return strings.Clone(title)
 }
 
 // RoutingSessions returns tracked sessions, most recently active first.

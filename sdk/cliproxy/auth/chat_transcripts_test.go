@@ -176,3 +176,13 @@ func TestChatTranscriptVersionAndTruncation(t *testing.T) {
 		t.Fatalf("missing version = %d", v)
 	}
 }
+
+func TestChatTranscriptOwnsRetainedStrings(t *testing.T) {
+	payload := []byte(`{"input":[{"role":"user","content":"hello"},{"type":"function_call","name":"read","arguments":"args"}]}`)
+	title := routingSessionTitle(payload)
+	messages, total := parseChatRequest(payload)
+	clear(payload)
+	if title != "hello" || total != 2 || messages[0].Role != "user" || messages[0].Blocks[0].Text != "hello" || messages[1].Blocks[0].Name != "read" || messages[1].Blocks[0].Text != "args" {
+		t.Fatalf("request buffer reuse changed title or transcript: %q %+v", title, messages)
+	}
+}

@@ -475,9 +475,9 @@ var (
 
 // parseChatRequest returns the last maxChatMessages messages of a request and how many it has.
 func parseChatRequest(payload []byte) ([]ChatMessage, int) {
-	root := ojson.ParseBytes(payload)
+	// Borrow the request while parsing so inline images are never copied.
 	var messages []ChatMessage
-	if list := root.Get("messages"); list.IsArray() {
+	if list := ojson.GetBytesNoCopy(payload, "messages"); list.IsArray() {
 		items := list.Array()
 		for _, item := range items {
 			role := item.Get("role").String()
@@ -492,17 +492,27 @@ func parseChatRequest(payload []byte) ([]ChatMessage, int) {
 			}
 			messages = appendChatMessage(messages, role, blocks)
 		}
-	} else if list := root.Get("input"); list.IsArray() {
+	} else if list := ojson.GetBytesNoCopy(payload, "input"); list.IsArray() {
 		for _, item := range list.Array() {
 			role, blocks := parseResponsesItem(item)
 			messages = appendChatMessage(messages, role, blocks)
 		}
-	} else if text := root.Get("input").String(); text != "" {
+	} else if text := list.String(); text != "" {
 		messages = appendChatMessage(messages, "user", []ChatBlock{newChatBlock("text", "", text)})
 	}
 	total := len(messages)
 	if total > maxChatMessages {
 		messages = append([]ChatMessage(nil), messages[total-maxChatMessages:]...)
+	}
+	// Retained strings must outlive the caller's request buffer.
+	for i := range messages {
+		msg := &messages[i]
+		msg.Role = strings.Clone(msg.Role)
+		for j := range msg.Blocks {
+			b := &msg.Blocks[j]
+			b.Name = strings.Clone(b.Name)
+			b.Text = strings.Clone(b.Text)
+		}
 	}
 	return messages, total
 }
